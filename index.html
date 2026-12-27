@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mountain Fit Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mountain Fit">
+<meta name="claude:search" content="A 24-week mountain fitness training tracker. Pick a week, read each day's run, gym, climbing and hike sessions, tick them off and see progress. Includes gym exercise guides and running paces.">
+<style>
+:root{--bg:#f4f3ee;--card:#fff;--ink:#1d2a24;--mut:#66736c;--acc:#1f6b4a;--line:#dcdbd2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#131815;--card:#1d241f;--ink:#e9eee9;--mut:#9aa8a0;--acc:#6fcf9f;--line:#303a33;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#131815;--card:#1d241f;--ink:#e9eee9;--mut:#9aa8a0;--acc:#6fcf9f;--line:#303a33;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:36rem;margin:auto;padding:1rem}
+h1{font-size:1.4rem;margin:.2rem 0}h2{font-size:1.1rem}
+button,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.55rem .8rem}
+.row{display:flex;gap:.5rem;margin:.7rem 0}.row select{flex:1}
+[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:700}
+.card,details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.8rem;margin:.6rem 0}
+label{display:flex;gap:.8rem}input{width:1.4rem;height:1.4rem;flex:none;accent-color:var(--acc)}
+.done{border-color:var(--acc)}.done span{color:var(--mut)}
+progress{width:100%;accent-color:var(--acc)}small,.mut{color:var(--mut)}summary{font-weight:700}li{margin:.4rem 0}
+</style></head><body><main>
+<h1>Mountain Fit</h1>
+<div class="row"><button id="tp" aria-pressed="true">Plan</button><button id="tg" aria-pressed="false">Gym guide</button></div>
+<section id="plan">
+<div class="row"><button id="prev" aria-label="Previous week">‹</button><select id="sel" aria-label="Week"></select><button id="next" aria-label="Next week">›</button></div>
+<div id="info" class="mut"></div><progress id="bar" max="1" value="0"></progress><small id="total"></small>
+<div id="days"></div><small id="status" role="status"></small>
+</section>
+<section id="guide" hidden></section>
+</main><script>
+const E='Easy run ',H=' min hard (4:25–4:35/km)',K='5×1 km at 4:30–4:35, 2–3 min jog',U='5×4 min hard uphill, jog down',S='6×1 km at 4:25–4:30, 2 min jog',T='3×10 min uphill, strong but controlled, 3 min recovery',V='4×8 min at 4:55–5:05/km, 2 min jog',Q='4×2 min hard, 2 min jog',F='5k test: run evenly at best effort, update paces';
+const run=['5×3'+H+', 2 min jog','5×3'+H+', 2 min jog','5×3'+H+', 2 min jog',Q,K,K,K,F,U,U,U,Q,S,S,S,F,T,T,T,Q,V,V,Q,Q];
+const thu=[40,45,45,30,50,50,55,35,50,50,55,35,55,55,60,40,55,60,60,40,60,55,40,30];
+const sat='60,70,80,55,70,80,90,60,90,100,110,75,120,135,150,100,150,170,190,130,210,180,90,45'.split(',').map(Number);
+const sun='8 1.5 300,8 2 300,8 2 450,8 1.5 300,10 2 450,10 2.5 450,10 2.5 600,8 1.5 300,12 2.5 600,12 3 600,14 3 600,10 2 400,14 3 800,16 3 800,16 3.5 800,12 2.5 600,18 3.5 800,18 4 800,18 4 1000,14 3 700,20 4 1000,20 5 1000,8 2 400'.split(',');
+const main=['3×12, light','3×12, light','3×10','2×10','3×10','3×8','3×8','2×8','4×6','4×6','4×5','3×5','4×5','4×4','4×4','3×4','3×5','3×5','3×5','2×5','3×4','3×4','2×5','2 easy sets'];
+const climb=w=>[1,2].includes(w)?'Many routes well within your limit':w==3?'Easy climbing, quiet precise feet':[5,6,7].includes(w)?'Mostly comfortable, a few that make you think':[9,10,11,13,14,15].includes(w)?'4×4s: four problems back to back, rest 4 min, four rounds':w==17?'20 min continuous easy, then longer routes':w==18?'25 min continuous easy, then longer routes':[19,21,22].includes(w)?'30 min continuous easy, then longer routes':'Short and relaxed';
+const easy=w=>w%4==0&&w<24;
+const gymC=w=>w<3?'2–3 light sets, learn the moves':easy(w)?'2 sets of each':w<9?'Full session':w<17?'Full session, moderate weights':w<20?'2–3 sets, lighter hip thrusts if sore':w<23?'2 sets, upper body and trunk only':'2 easy sets, upper body and trunk only';
+function days(w){const i=w-1,[kg,h,up]=sun[i].split(' '),m=sat[i],steps=w>16&&w<23?`; ${w<19?3:w==20?2:4}×5 min step-ups, about 8 kg, 2 min rest`:'';
+return [['Mon','Rest and 15-minute shoulder band routine'],
+['Tue',`Run: ${run[i]}. 15 min jog before, 10 after. Gym A: ${main[i]}`],
+['Wed','Climb: '+climb(w)+'. Include 15 min technique'],
+['Thu',E+thu[i]+' min, talking pace. '+(w==24?'No gym':'Gym C: '+gymC(w))],
+['Fri',w==24?'Rest':`Gym B: ${main[i]}${steps}`],
+['Sat',`Trail run ${m} min easy, walk steep climbs`+(w>16&&w<23&&!easy(w)?'. 60 g+ carbs per hour':w>9&&w<16&&w!=12?'. 30–60 g carbs per hour':'')],
+['Sun',w==24?'Rest':`Hike ${h} h with ${kg} kg, climb ${up} m`]]}
+const G={'Gym A':'Back or front squat|Main lift|Brace, sit between hips, drive up;Romanian deadlift|Main lift|Soft knees, hips back, flat back;Bulgarian split squat|3×8 each, 90 s|Rear foot on bench, lower straight down;Standing calf raise|3×12, 60 s|Full range, 2 s pause at top;Overhead press|3×8, 90 s|Ribs down, press straight;Press-up or DB bench|3×10, 90 s|Elbows about 45° from body;Core: dead bug|3×8 each, 45 s|Lower back down, extend opposite arm and leg;Core: ab wheel or body saw|3×8, 60 s|Only go as far as back stays still;Core: bear crawl|3×20 m, 45 s|Knees just off floor, hips level',
+'Gym B':'Trap bar deadlift|Main lift|Push floor away, flat back;Pull-up or lat pulldown|Main lift|Straight arms, pull elbows to ribs;Weighted step-up|3×10 each, 90 s|Drive through top foot;Slow step-down|3×8 each, 60 s|Lower heel over 3–4 s;One-arm row|3×10 each, 60 s|Pull to hip without rotating;Farmer carry|4×40 m, 60 s|Heavy weights, walk tall;Core: weighted plank|3×30–45 s, 45 s|Plate on upper back, squeeze glutes;Core: woodchop|3×10 each, 45 s|Turn with control;Core: bird dog|3×8 each, 30 s|Opposite arm and leg, no tipping',
+'Gym C':'Incline DB press|3×10, 75 s|Bench about 30°, lower with control;Chest-supported row|3×10, 75 s|Squeeze shoulder blades;Face pull|3×15, 45 s|To forehead, elbows high;Hip thrust|3×10, 75 s|Finish with glutes;Tibialis raise|3×15, 45 s|Back to wall, lift toes;Dead hang|3×30 s, 60 s|Shoulders lightly engaged;Core: reverse crunch|3×10, 45 s|Curl hips up slowly;Core: plank shoulder tap|3×10 each, 45 s|Feet wide, hips still;Core: goblet march|3×30 m, 60 s|Weight at chest, march tall'};
+const $=id=>document.getElementById(id);
+$('guide').innerHTML='<p class="mut">Warm up 10 min. Main lift sets and reps are shown on each week’s Tue and Fri. Keep 2–3 good reps in hand. Easy weeks: no more than 2 sets.</p>'+Object.entries(G).map(([n,l])=>`<details><summary>${n}</summary><ul>${l.split(';').map(x=>{const[a,b,c]=x.split('|');return `<li><b>${a}</b> · ${b}<br><small>${c}</small></li>`}).join('')}</ul></details>`).join('')+'<details><summary>Running paces and hill safety</summary><p>Easy 5:45–6:30/km. Threshold 4:55–5:05. VO2 max 4:25–4:35. Go by effort on hills.</p><p>Check MetService and DOC alerts (and avalanche advisory in snow season), tell someone your plans, carry a locator beacon and warm, waterproof layers. Never cross a flooded river. Stop and get checked for chest pain, fainting or unusual breathlessness.</p></details>';
+let week=1,ticks={},ref=null,ready=false,chain=Promise.resolve();
+const local=()=>{try{localStorage.setItem('mf',JSON.stringify({ticks,week}))}catch(e){}};
+function draw(){$('sel').value=week;$('info').textContent=(week<9?'Base':week<17?'Build':week<23?'Mountain':'Taper')+(easy(week)?' · easy week':'');
+const t=ticks[week]||[],d=days(week);$('days').textContent='';
+d.forEach(([n,x],i)=>{const c=document.createElement('div');c.className='card'+(t.includes(i)?' done':'');c.innerHTML='<label><input type="checkbox"><span><b></b><br></span></label>';c.querySelector('b').textContent=n;c.querySelector('span').append(x);const b=c.querySelector('input');b.checked=t.includes(i);b.disabled=!ready;b.onchange=()=>tick(week,i,b.checked);$('days').append(c)});
+$('bar').value=t.length/7;const all=Object.values(ticks).reduce((s,a)=>s+a.length,0);$('total').textContent=`${t.length} of 7 this week · ${all} of 168 days overall`}
+function tick(w,i,on){const s=new Set(ticks[w]||[]);on?s.add(i):s.delete(i);ticks[w]=[...s];draw();local();
+if(ref){const done=ticks[w];chain=chain.then(()=>ref.doc('w'+w).set({done})).then(()=>$('status').textContent='Saved').catch(()=>$('status').textContent='Couldn’t save that tick online. Kept on this device.')}}
+function go(w){week=Math.min(24,Math.max(1,w));local();draw()}
+for(let w=1;w<25;w++)$('sel').add(new Option('Week '+w,w));
+$('sel').onchange=e=>go(+e.target.value);$('prev').onclick=()=>go(week-1);$('next').onclick=()=>go(week+1);
+function tab(g){$('guide').hidden=!g;$('plan').hidden=g;$('tg').setAttribute('aria-pressed',g);$('tp').setAttribute('aria-pressed',!g)}
+$('tp').onclick=()=>tab(false);$('tg').onclick=()=>tab(true);
+try{const s=JSON.parse(localStorage.getItem('mf'));if(s){ticks=s.ticks||{};week=s.week||1}}catch(e){}
+draw();
+ready=true;draw();
+const say=t=>$('status').textContent=t;say('Preparing offline use… ticks stay on this phone.');
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>say('Offline setup failed. Reload while online.'));navigator.serviceWorker.ready.then(()=>say('Ready offline. Ticks stay on this phone.'))}else say('Offline use isn’t available in this browser.');
+</script></body></html>
