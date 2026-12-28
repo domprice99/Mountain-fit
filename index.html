@@ -124,7 +124,7 @@ function stats(){sec.textContent='';sec.append(tiles());
 const load=series(ALL,a=>{const x=a.filter(o=>o.rpe&&o.min);return x.length?x.reduce((s,o)=>s+o.rpe*o.min,0):null});
 const pace=series(['Run'],a=>{const x=a.filter(o=>o.min&&o.km);return x.length?x.reduce((s,o)=>s+o.min,0)/x.reduce((s,o)=>s+o.km,0):null});
 [['Training load (RPE × minutes)',load],['Average RPE',series(ALL,avg('rpe'))],['Running km',series(['Run'],sum('km'))],['Run pace, min per km (lower is faster)',pace],['Average run heart rate',series(['Run'],avg('hr'))],['Ascent m (run + hike)',series(['Run','Hike'],sum('up'))],['Heaviest pack kg',series(['Hike'],max('kg'))],['Heaviest main lift kg',series(['Gym'],max('lift'))]].forEach(a=>sec.append(chart(...a,sec.children.length-1)));
-const date=$$('input',{type:'date',value:L.start,className:'f'});date.onchange=()=>{L.start=date.value;keep()};
+const date=$$('input',{type:'date',value:L.start,className:'f'});date.onchange=()=>{setStart(date.value);date.value=L.start};
 const pick=(accept,fn)=>{const n=$$('input',{type:'file',accept});n.onchange=()=>n.files[0]&&n.files[0].text().then(fn);return n};
 const save=$$('button',{textContent:'Save backup'});save.onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({L,ticks})],{type:'application/json'}));$$('a',{href:u,download:'mountain-fit-backup.json'}).click()};
 sec.append($$('div',{className:'card'},$$('b',{textContent:'Import from Garmin'}),$$('div',{className:'fl'},'Date of week 1 Monday',date),$$('p',{textContent:'Then choose an Activities CSV from Garmin Connect (km units).'}),pick('.csv,text/csv',garmin)),
@@ -173,12 +173,12 @@ const card=(title,...k)=>$$('div',{className:'card'},$$('b',{textContent:title})
 const logged=(w,i)=>SES(w,i).some(t=>Object.keys(L.logs[w+'-'+i+'-'+t]||{}).length),done=(w,i)=>(ticks[w]||[]).includes(i)||logged(w,i);
 function jump(w,i){go(w);open2($('plan'));$('days').children[i].scrollIntoView()}
 function today2(){home.textContent='';
-if(!L.start){const n=$$('input',{type:'date',className:'f'});n.onchange=()=>{if(new Date(n.value).getUTCDay()!=1)return alert('Pick a Monday.');L.start=n.value;keep();draw();today2()};home.append(card('Set the Monday of week 1',n));return}
+if(!L.start){home.append(startCard());return}
 const t=today(),s=slot(t),q=L.ready[t]||{};
 const sel=(k,label,opts)=>{const n=$$('select',{className:'f'});n.add(new Option('Choose',''));opts.forEach(o=>n.add(new Option(o,o)));n.value=q[k]||'';n.onchange=()=>{(L.ready[t]||={})[k]=n.value;keep();today2()};return $$('div',{className:'fl'},label,n)};
 let tip='';if(q.pain=='Yes')tip='Skip or swap anything that hurts. If pain persists or changes how you move, see a physio. Chest pain or fainting needs urgent care.';else if(q.sleep=='Poor'||q.sore=='High')tip='Ease off today: keep it easy or shorten it.';else if(q.sleep&&q.sore&&q.pain)tip='Good to go as planned.';
 const todays=[];if(s)todays.push(s);for(const k in L.moved)if(L.moved[k]==t)todays.push(k.split('-').map(Number));
-home.append(card('Today · '+t,...(todays.length?todays.map(([w,i])=>$$('div',{},$$('p',{textContent:'Week '+w+': '+days(w)[i][1]}),act(done(w,i)?'Done ✓ view':'Open and log',()=>jump(w,i)))):[line('Today is outside your 24-week plan.')])),
+home.append(card('Today · '+t,...(todays.length?todays.map(([w,i])=>$$('div',{},$$('p',{textContent:'Week '+w+': '+days(w)[i][1]}),act(done(w,i)?'Done ✓ view':'Open and log',()=>jump(w,i)))):[line(t<L.start?'Your programme starts Monday '+L.start+', in '+Math.round((d0()-Date.parse(t))/864e5)+' days. Until then: 2–3 easy runs and a hill walk each week, plus 20 minutes of split squats, step-ups, calf raises and press-ups twice a week.':'Your 24-week programme finished on '+dateOf(24,6)+'.')])),
 card('Readiness',sel('sleep','Sleep',['Good','OK','Poor']),sel('sore','Soreness',['Low','Medium','High']),sel('pain','Any pain?',['No','Yes']),line(tip)));
 let streak=0;const miss=[];for(let n=0;n<168;n++){const w=Math.floor(n/7)+1,i=n%7,d=dateOf(w,i);if(d>t||!SES(w,i).length)continue;if(done(w,i))streak++;else if(d<t){streak=0;if((Date.parse(t)-Date.parse(d))/864e5<=7&&L.moved[w+'-'+i]!=t)miss.push([w,i])}}
 home.append(card('Streak: '+streak+' training days in a row'));
@@ -190,8 +190,13 @@ for(let i=0;i<(new Date(y,m,1).getDay()+6)%7;i++)grid.append($$('span'));
 for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const ds=iso(new Date(y,m,d)),x=slot(ds),has=x&&SES(...x).length,c=act(String(d),()=>x&&jump(...x));c.style.cssText='padding:.3rem 0;'+(has?done(...x)?'background:#1f7a3a':'border:1px solid #29b6f6':'opacity:.5')+(ds==t?';font-weight:800;text-decoration:underline':'');grid.append(c)}
 const step=n=>{mo=n;const at=scrollY;today2();scrollTo(0,at)},head=$$('div',{className:'row'},act('‹',()=>step(mo-1)),$$('b',{className:'mon',textContent:now.toLocaleString('en',{month:'long',year:'numeric'})}),act('›',()=>step(mo+1)));
 const cal=$$('div',{className:'card'},head,grid);if(mo)cal.append(act('Back to this month',()=>step(0)));
-let sx=0;cal.ontouchstart=e=>sx=e.touches[0].clientX;cal.ontouchend=e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>60)step(mo+(d<0?1:-1))};home.append(cal)}
+let sx=0;cal.ontouchstart=e=>sx=e.touches[0].clientX;cal.ontouchend=e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>60)step(mo+(d<0?1:-1))};home.append(cal,startCard())}
 var mo=0;
+function setStart(value){if(!value)return;const d=new Date(value);d.setUTCDate(d.getUTCDate()+(8-d.getUTCDay())%7);const v=d.toISOString().slice(0,10);if(v==L.start)return;
+if(L.start&&Object.keys(L.logs).length&&!confirm('Your logged sessions will move to the new dates. Continue?'))return;
+L.start=v;L.moved={};const n=new Date();mo=(d.getUTCFullYear()-n.getFullYear())*12+d.getUTCMonth()-n.getMonth();keep();draw()}
+function startCard(){const n=$$('input',{type:'date',className:'f',value:L.start});
+return card('Programme start date',n,act('Save start date',()=>{setStart(n.value);today2()}),line(L.start?'Week 1: Monday '+L.start+'. Finishes '+dateOf(24,6)+'.':'Pick the day you want to begin.'),$$('small',{textContent:'Weeks start on Monday, so other days move to the following Monday.'}))}
 const hav=(a,b)=>{const R=Math.PI/180,x=(b[1]-a[1])*R*Math.cos((a[0]+b[0])*R/2),y=(b[0]-a[0])*R;return Math.hypot(x,y)*6371};
 function gpx(text,type){const p=[...new DOMParser().parseFromString(text,'text/xml').getElementsByTagName('trkpt')].map(n=>{const g=k=>n.getElementsByTagName(k)[0]?.textContent;return[+n.getAttribute('lat'),+n.getAttribute('lon'),+g('ele')||0,Date.parse(g('time'))]});
 if(p.length<2||isNaN(p[0][3]))return alert('No timed track found in that file.');
