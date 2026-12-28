@@ -135,4 +135,18 @@ for(const k in got)L.logs[k]={...L.logs[k],...got[k]};keep();draw();stats();aler
 const ring=$$('div',{id:'ring'});$('bar').after(ring);const inner=draw;
 draw=()=>{inner();const n=(ticks[week]||[]).length,d=n/7*360;ring.style.background=`radial-gradient(closest-side,#000 82%,transparent 83%),conic-gradient(#29b6f6 ${d}deg,#272c33 0)`;ring.innerHTML=`<span>${n}/7<small class="mut">days done</small></span>`};
 draw();
+</script><script>
+L.rev||={};
+const noAI=draw;
+draw=()=>{noAI();[...$('days').children].forEach((c,i)=>{const w=week,types=SES(w,i);if(!types.length)return;const k=w+'-'+i;
+const msg=$$('small'),b=$$('button',{textContent:'Review with Claude'});
+b.onclick=()=>{const logged=types.map(t=>({type:t,...L.logs[k+'-'+t]})).filter(o=>Object.keys(o).length>1);if(!logged.length){msg.textContent=' Log the session first.';return}
+const recent=Object.entries(L.logs).filter(([key])=>{const[x,d]=key.split('-').map(Number),gap=(w*7+i)-(x*7+d);return gap>0&&gap<=14}).map(([key,o])=>{const[x,d,t]=key.split('-');return{week:+x,day:+d+1,type:t,...o,notes:undefined}}).slice(-20);
+const text=`Review this mountain fitness training session in under 150 words: what went well, what to watch and one change for next time. Use only this data. If it mentions chest pain, fainting, unusual breathlessness or persistent pain, tell me to stop and get checked.\nWeek ${w}, ${days(w)[i][0]}\nPlan: ${days(w)[i][1]}\nLogged: ${JSON.stringify(logged)}\nPrevious 14 days: ${JSON.stringify(recent)}`;
+const copied=navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject();
+const fallback=()=>copied.then(()=>msg.textContent=' Copied. Paste it into Claude.',()=>prompt('Copy this into Claude:',text));
+if(navigator.share){copied.catch(()=>{});navigator.share({text}).catch(e=>{if(e.name!='AbortError')fallback()})}else fallback()};
+const note=$$('textarea',{className:'f',rows:L.rev[k]?6:2,value:L.rev[k]||'',placeholder:'Paste Claude’s review here to save it'});note.onchange=()=>{L.rev[k]=note.value;keep()};
+c.append($$('div',{},b,msg,note))})};
+draw();
 </script></body></html>
