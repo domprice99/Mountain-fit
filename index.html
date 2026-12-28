@@ -35,7 +35,15 @@ body>main>.row:first-of-type button[aria-pressed=true]{background:var(--acc);col
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.tiles div{background:var(--card);border-radius:16px;padding:.8rem}.tiles b{display:block;font-size:1.7rem}
 .big{font-size:1.9rem;font-weight:800}
 body>main>.row:first-of-type{flex-wrap:wrap}body>main>.row:first-of-type button{padding:.5rem .3rem;font-size:.85rem}img,svg{max-width:100%}
-</style></head><body><main>
+</style><style>
+:root:root:root:root{--bg:#050816;--card:rgba(12,18,44,.82);--ink:#f2f7ff;--mut:#a9b8dc;--acc:#35e6ff;--line:#2b3a70}
+body{background:transparent}body::before{content:"";position:fixed;inset:0;z-index:-1;background:#2262be url("bg.jpg") center/cover no-repeat}
+h1{font-style:italic;text-transform:uppercase;letter-spacing:.08em;background:linear-gradient(90deg,#35e6ff,#ff4fd8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card,details,.tiles div{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:6px 18px;box-shadow:0 0 14px rgba(53,230,255,.14)}
+.done{border-left-color:#7dff8a}button,select{border-radius:4px 12px;background:rgba(12,18,44,.9);border:1px solid var(--line);font-weight:600}
+body>main>.row:first-of-type button[aria-pressed=true]{background:linear-gradient(120deg,#35e6ff,#8b7bff);color:#050816;font-style:italic}
+.card>b:first-child{text-transform:uppercase;letter-spacing:.06em;font-size:.85rem;color:var(--acc)}.mon{flex:1;text-align:center;align-self:center}
+</style><style>h1{background:none;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)}:root:root:root:root:root{--card:rgba(8,20,40,.86)}#info,#total,#status{color:#fff;text-shadow:0 1px 4px #000}</style><style>:root:root:root:root:root:root{--card:rgba(8,20,40,.76)}</style></head><body><main>
 <h1>Mountain Fit</h1>
 <div class="row"><button id="tp" aria-pressed="true">Plan</button><button id="tg" aria-pressed="false">Gym guide</button></div>
 <section id="plan">
@@ -177,10 +185,13 @@ home.append(card('Streak: '+streak+' training days in a row'));
 if(miss.length)home.append(card('Missed this past week',...miss.map(([w,i])=>$$('div',{className:'fl'},days(w)[i][0]+' wk '+w+' ',act('Do today',()=>{L.moved[w+'-'+i]=t;keep();today2()}))),$$('small',{textContent:'It’s fine to skip one. Don’t stack hard days to catch up.'})));
 if(s){const w=s[0],load=x=>Object.entries(L.logs).filter(([k])=>+k.split('-')[0]==x).reduce((a,[,o])=>a+(o.rpe*o.min||0),0),days7=[0,1,2,3,4,5,6].filter(i=>SES(w,i).length),a=load(w),b=load(w-1);
 home.append(card('This week',line(days7.filter(i=>done(w,i)).length+' of '+days7.length+' training days done'),line('Load '+a+(b?' · last week '+b:'')),line(b&&a>b*1.3?'⚠ Load is up more than 30% on last week. Consider easing the remaining sessions.':'')))}
-const now=new Date(),y=now.getFullYear(),m=now.getMonth(),grid=$$('div');grid.style.cssText='display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center';
+const real=new Date(),now=new Date(real.getFullYear(),real.getMonth()+mo,1),y=now.getFullYear(),m=now.getMonth(),grid=$$('div');grid.style.cssText='display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center';
 for(let i=0;i<(new Date(y,m,1).getDay()+6)%7;i++)grid.append($$('span'));
 for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const ds=iso(new Date(y,m,d)),x=slot(ds),has=x&&SES(...x).length,c=act(String(d),()=>x&&jump(...x));c.style.cssText='padding:.3rem 0;'+(has?done(...x)?'background:#1f7a3a':'border:1px solid #29b6f6':'opacity:.5')+(ds==t?';font-weight:800;text-decoration:underline':'');grid.append(c)}
-home.append(card(now.toLocaleString('en',{month:'long',year:'numeric'}),grid))}
+const step=n=>{mo=n;const at=scrollY;today2();scrollTo(0,at)},head=$$('div',{className:'row'},act('‹',()=>step(mo-1)),$$('b',{className:'mon',textContent:now.toLocaleString('en',{month:'long',year:'numeric'})}),act('›',()=>step(mo+1)));
+const cal=$$('div',{className:'card'},head,grid);if(mo)cal.append(act('Back to this month',()=>step(0)));
+let sx=0;cal.ontouchstart=e=>sx=e.touches[0].clientX;cal.ontouchend=e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>60)step(mo+(d<0?1:-1))};home.append(cal)}
+var mo=0;
 const hav=(a,b)=>{const R=Math.PI/180,x=(b[1]-a[1])*R*Math.cos((a[0]+b[0])*R/2),y=(b[0]-a[0])*R;return Math.hypot(x,y)*6371};
 function gpx(text,type){const p=[...new DOMParser().parseFromString(text,'text/xml').getElementsByTagName('trkpt')].map(n=>{const g=k=>n.getElementsByTagName(k)[0]?.textContent;return[+n.getAttribute('lat'),+n.getAttribute('lon'),+g('ele')||0,Date.parse(g('time'))]});
 if(p.length<2||isNaN(p[0][3]))return alert('No timed track found in that file.');
