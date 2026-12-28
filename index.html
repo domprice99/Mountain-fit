@@ -34,6 +34,7 @@ body>main>.row:first-of-type button[aria-pressed=true]{background:var(--acc);col
 #ring small{display:block;font-size:.75rem;font-weight:400}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.tiles div{background:var(--card);border-radius:16px;padding:.8rem}.tiles b{display:block;font-size:1.7rem}
 .big{font-size:1.9rem;font-weight:800}
+body>main>.row:first-of-type{flex-wrap:wrap}body>main>.row:first-of-type button{padding:.5rem .3rem;font-size:.85rem}img,svg{max-width:100%}
 </style></head><body><main>
 <h1>Mountain Fit</h1>
 <div class="row"><button id="tp" aria-pressed="true">Plan</button><button id="tg" aria-pressed="false">Gym guide</button></div>
@@ -149,4 +150,68 @@ if(navigator.share){copied.catch(()=>{});navigator.share({text}).catch(e=>{if(e.
 const note=$$('textarea',{className:'f',rows:L.rev[k]?6:2,value:L.rev[k]||'',placeholder:'Paste Claude’s review here to save it'});note.onchange=()=>{L.rev[k]=note.value;keep()};
 c.append($$('div',{},b,msg,note))})};
 draw();
+</script><script>
+const fix=()=>{for(const k of['acts','ready','moved','photos'])L[k]||={};L.rev||={}};fix();
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date());
+const d0=()=>Date.parse(L.start),dateOf=(w,i)=>L.start?new Date(d0()+((w-1)*7+i)*864e5).toISOString().slice(0,10):'';
+const slot=s=>{const o=Math.round((Date.parse(s)-d0())/864e5);return o>=0&&o<168?[Math.floor(o/7)+1,o%7]:null};
+const r1=x=>Math.round(x*10)/10,clock=m=>{const s=Math.round(m*60);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const home=$$('section',{id:'home'}),feed=$$('section',{id:'feed',hidden:true});$('plan').before(home);sec.after(feed);
+const nav=$('tp').parentNode,hb=$$('button',{textContent:'Today'}),fb=$$('button',{textContent:'Feed'});nav.prepend(hb);nav.append(fb);
+const tabs=[[hb,home],[$('tp'),$('plan')],[$('tg'),$('guide')],[tsb,sec],[fb,feed]];
+function open2(s){tabs.forEach(([b,v])=>{v.hidden=v!=s;b.setAttribute('aria-pressed',v==s)});if(s==home)today2();if(s==feed)feed2();if(s==sec){stats();extra()}}
+tabs.forEach(([b,v])=>b.onclick=()=>open2(v));
+const card=(title,...k)=>$$('div',{className:'card'},$$('b',{textContent:title}),...k),line=t=>$$('div',{textContent:t}),act=(t,f)=>$$('button',{textContent:t,onclick:f});
+const logged=(w,i)=>SES(w,i).some(t=>Object.keys(L.logs[w+'-'+i+'-'+t]||{}).length),done=(w,i)=>(ticks[w]||[]).includes(i)||logged(w,i);
+function jump(w,i){go(w);open2($('plan'));$('days').children[i].scrollIntoView()}
+function today2(){home.textContent='';
+if(!L.start){const n=$$('input',{type:'date',className:'f'});n.onchange=()=>{if(new Date(n.value).getUTCDay()!=1)return alert('Pick a Monday.');L.start=n.value;keep();draw();today2()};home.append(card('Set the Monday of week 1',n));return}
+const t=today(),s=slot(t),q=L.ready[t]||{};
+const sel=(k,label,opts)=>{const n=$$('select',{className:'f'});n.add(new Option('Choose',''));opts.forEach(o=>n.add(new Option(o,o)));n.value=q[k]||'';n.onchange=()=>{(L.ready[t]||={})[k]=n.value;keep();today2()};return $$('div',{className:'fl'},label,n)};
+let tip='';if(q.pain=='Yes')tip='Skip or swap anything that hurts. If pain persists or changes how you move, see a physio. Chest pain or fainting needs urgent care.';else if(q.sleep=='Poor'||q.sore=='High')tip='Ease off today: keep it easy or shorten it.';else if(q.sleep&&q.sore&&q.pain)tip='Good to go as planned.';
+const todays=[];if(s)todays.push(s);for(const k in L.moved)if(L.moved[k]==t)todays.push(k.split('-').map(Number));
+home.append(card('Today · '+t,...(todays.length?todays.map(([w,i])=>$$('div',{},$$('p',{textContent:'Week '+w+': '+days(w)[i][1]}),act(done(w,i)?'Done ✓ view':'Open and log',()=>jump(w,i)))):[line('Today is outside your 24-week plan.')])),
+card('Readiness',sel('sleep','Sleep',['Good','OK','Poor']),sel('sore','Soreness',['Low','Medium','High']),sel('pain','Any pain?',['No','Yes']),line(tip)));
+let streak=0;const miss=[];for(let n=0;n<168;n++){const w=Math.floor(n/7)+1,i=n%7,d=dateOf(w,i);if(d>t||!SES(w,i).length)continue;if(done(w,i))streak++;else if(d<t){streak=0;if((Date.parse(t)-Date.parse(d))/864e5<=7&&L.moved[w+'-'+i]!=t)miss.push([w,i])}}
+home.append(card('Streak: '+streak+' training days in a row'));
+if(miss.length)home.append(card('Missed this past week',...miss.map(([w,i])=>$$('div',{className:'fl'},days(w)[i][0]+' wk '+w+' ',act('Do today',()=>{L.moved[w+'-'+i]=t;keep();today2()}))),$$('small',{textContent:'It’s fine to skip one. Don’t stack hard days to catch up.'})));
+if(s){const w=s[0],load=x=>Object.entries(L.logs).filter(([k])=>+k.split('-')[0]==x).reduce((a,[,o])=>a+(o.rpe*o.min||0),0),days7=[0,1,2,3,4,5,6].filter(i=>SES(w,i).length),a=load(w),b=load(w-1);
+home.append(card('This week',line(days7.filter(i=>done(w,i)).length+' of '+days7.length+' training days done'),line('Load '+a+(b?' · last week '+b:'')),line(b&&a>b*1.3?'⚠ Load is up more than 30% on last week. Consider easing the remaining sessions.':'')))}
+const now=new Date(),y=now.getFullYear(),m=now.getMonth(),grid=$$('div');grid.style.cssText='display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center';
+for(let i=0;i<(new Date(y,m,1).getDay()+6)%7;i++)grid.append($$('span'));
+for(let d=1;d<=new Date(y,m+1,0).getDate();d++){const ds=iso(new Date(y,m,d)),x=slot(ds),has=x&&SES(...x).length,c=act(String(d),()=>x&&jump(...x));c.style.cssText='padding:.3rem 0;'+(has?done(...x)?'background:#1f7a3a':'border:1px solid #29b6f6':'opacity:.5')+(ds==t?';font-weight:800;text-decoration:underline':'');grid.append(c)}
+home.append(card(now.toLocaleString('en',{month:'long',year:'numeric'}),grid))}
+const hav=(a,b)=>{const R=Math.PI/180,x=(b[1]-a[1])*R*Math.cos((a[0]+b[0])*R/2),y=(b[0]-a[0])*R;return Math.hypot(x,y)*6371};
+function gpx(text,type){const p=[...new DOMParser().parseFromString(text,'text/xml').getElementsByTagName('trkpt')].map(n=>{const g=k=>n.getElementsByTagName(k)[0]?.textContent;return[+n.getAttribute('lat'),+n.getAttribute('lon'),+g('ele')||0,Date.parse(g('time'))]});
+if(p.length<2||isNaN(p[0][3]))return alert('No timed track found in that file.');
+let km=0,up=0,ref=p[0][2],j=0,best=null,mark=p[0][3],next=1;const dist=[0],splits=[];
+for(let i=1;i<p.length;i++){km+=hav(p[i-1],p[i]);dist.push(km);const e=p[i][2];if(e-ref>3){up+=e-ref;ref=e}else if(ref-e>3)ref=e;
+if(km>=next){splits.push((p[i][3]-mark)/6e4);mark=p[i][3];next=Math.floor(km)+1}
+while(km-dist[j+1]>=5)j++;if(km-dist[j]>=5){const t=(p[i][3]-p[j][3])/6e4*5/(km-dist[j]);if(best==null||t<best)best=t}}
+const step=Math.ceil(p.length/150),date=iso(new Date(p[0][3])),min=(p.at(-1)[3]-p[0][3])/6e4;
+L.acts[p[0][3]]={type,date,km:r1(km),up:Math.round(up),min:r1(min),best:type=='Run'?best:null,splits,pts:p.filter((_,i)=>i%step==0).map(a=>[+a[0].toFixed(5),+a[1].toFixed(5),Math.round(a[2])])};
+const s=slot(date);if(s&&SES(...s).includes(type)){const o=L.logs[s[0]+'-'+s[1]+'-'+type]||={};o.km??=r1(km);o.up??=Math.round(up);o.min??=r1(min)}keep();draw();feed2()}
+function xy(pts,W,H){const c=Math.cos(pts[0][0]*Math.PI/180),a=pts.map(p=>[p[1]*c,-p[0]]),xs=a.map(q=>q[0]),ys=a.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),s=Math.min(W/(Math.max(...xs)-x0||1),H/(Math.max(...ys)-y0||1));return a.map(q=>[(q[0]-x0)*s,(q[1]-y0)*s])}
+const svg=(pts,col)=>{const e=$$('div');e.innerHTML=`<svg viewBox="-5 -5 310 130" width="100%"><polyline fill="none" stroke="${col}" stroke-width="2" points="${pts.map(q=>q.map(Number).join(',')).join(' ')}"/></svg>`;return e};
+function items(){const a=Object.entries(L.acts).map(([k,o])=>({k,...o,title:o.type}));
+for(const k in L.logs){const[w,i,t]=k.split('-'),o=L.logs[k],date=dateOf(+w,+i);if(!Object.keys(o).length||a.some(x=>x.type==t&&slot(x.date)?.join()==[w,+i].join()))continue;a.push({k,...o,type:t,date,title:t+' · week '+w})}
+return a.sort((x,y)=>(y.date||'').localeCompare(x.date||''))}
+function records(){const a=[...items(),...Object.entries(L.logs).map(([k,o])=>({...o,type:k.split('-')[2]}))],top=(t,f,min)=>{const v=a.filter(o=>o.type==t&&o[f]>0).map(o=>+o[f]);return v.length?(min?Math.min:Math.max)(...v):null};
+return[['Fastest 5k (from GPX)','Run','best',top('Run','best',1),clock],['Longest run km','Run','km',top('Run','km')],['Most ascent in a hike m','Hike','up',top('Hike','up')],['Heaviest pack kg','Hike','kg',top('Hike','kg')],['Heaviest main lift kg','Gym','lift',top('Gym','lift')]]}
+function extra(){sec.prepend(card('Personal records',...records().map(([n,,,v,f])=>line(n+': '+(v==null?'–':f?f(v):v)))))}
+const stat=o=>[o.km&&o.km+' km',o.min&&Math.round(o.min)+' min',o.up&&o.up+' m up',o.km&&o.min&&o.type=='Run'&&clock(o.min/o.km)+' /km',o.kg&&o.kg+' kg pack',o.lift&&o.lift+' kg lift',o.rpe&&'RPE '+o.rpe].filter(Boolean).join(' · ');
+function share(o,pb){const c=$$('canvas',{width:1080,height:1080}),g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,1080,1080);g.fillStyle='#fff';g.font='bold 70px system-ui';g.fillText(o.title,70,130);g.font='38px system-ui';g.fillText(o.date||'',70,195);
+if(o.pts){g.strokeStyle='#29b6f6';g.lineWidth=9;g.beginPath();xy(o.pts,900,600).forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x+90,y+270));g.stroke()}
+stat(o).split(' · ').forEach((t,i)=>g.fillText(t,70+(i%2)*500,930+Math.floor(i/2)*55));if(pb){g.fillStyle='#ffb020';g.fillText('Personal record',70,250)}
+c.toBlob(b=>{const f=new File([b],'mountain-fit.png',{type:'image/png'});if(navigator.canShare?.({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else $$('a',{href:URL.createObjectURL(b),download:f.name}).click()})}
+function photo(k,file){const im=new Image();im.onload=()=>{const s=Math.min(1,600/Math.max(im.width,im.height)),c=$$('canvas',{width:im.width*s,height:im.height*s});c.getContext('2d').drawImage(im,0,0,c.width,c.height);L.photos[k]=c.toDataURL('image/jpeg',.6);keep();feed2()};im.src=URL.createObjectURL(file)}
+function feed2(){feed.textContent='';const type=$$('select');['Run','Hike'].forEach(t=>type.add(new Option(t)));const file=$$('input',{type:'file',accept:'.gpx'});file.onchange=()=>file.files[0]?.text().then(t=>gpx(t,type.value));
+feed.append(card('Import a GPX file',$$('p',{},type),file));const R=records();
+items().slice(0,40).forEach(o=>{const pb=R.some(([,t,f,v])=>v!=null&&o.type==t&&o[f]==v),c=card(o.title+(pb?' 🏆':''),$$('small',{textContent:o.date}),line(stat(o)),line(o.notes||''));
+if(o.pts){c.append(svg(xy(o.pts,300,120),'#29b6f6'));const e=o.pts.map(p=>p[2]),lo=Math.min(...e),h=Math.max(...e)-lo||1;c.append($$('small',{textContent:'Elevation '+lo+'–'+(lo+h)+' m'}),svg(e.map((v,i)=>[i*300/(e.length-1),120-(v-lo)/h*110]),'#5ddc6e'),$$('small',{textContent:'Splits: '+o.splits.map((s,i)=>(i+1)+' km '+clock(s)).join(', ')}))}
+if(L.photos[o.k]){const im=$$('img',{src:L.photos[o.k]});im.style.cssText='max-width:100%;border-radius:12px';c.append(im)}
+const up=$$('input',{type:'file',accept:'image/*'});up.onchange=()=>up.files[0]&&photo(o.k,up.files[0]);c.append($$('div',{className:'fl'},'Add photo ',up),act('Share card',()=>share(o,pb)));
+if(o.pts)c.append(' ',act('Delete',()=>{if(confirm('Delete this import?')){delete L.acts[o.k];keep();feed2()}}));feed.append(c)})}
+const before=draw;draw=()=>{fix();before();if(L.start)[...$('days').children].forEach((c,i)=>c.querySelector('b').textContent+=' · '+dateOf(week,i).slice(5))};
+draw();open2(home);
 </script></body></html>
