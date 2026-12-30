@@ -222,4 +222,38 @@ const ICON=['M12 8v4l3 2M12 3a9 9 0 100 18 9 9 0 000-18','M5 5h14v15H5zM5 10h14M
 [hb,$('tp'),$('tg'),tsb,fb].forEach((b,i)=>b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICON[i]+'"/></svg>'+['Today','Plan','Gym','Progress','Feed'][i]);
 tabs.forEach(([b,v])=>b.onclick=()=>{open2(v);scrollTo(0,0)});
 draw();open2(home);
+</script><script>
+const addDays=(s,n)=>new Date(Date.parse(s)+n*864e5).toISOString().slice(0,10);
+const mmss=t=>{const m=/^(\d{1,3}):([0-5]\d)$/.exec(t.trim());return m?+m[1]*60+ +m[2]:null};
+const asTime=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function textIn(ph,v){return $$('input',{type:'text',className:'f',placeholder:ph,value:v||''})}
+function eventCard(){const E=L.event||{},name=textIn('Race or summit name',E.name),date=dateInput();date.value=fmt(E.date);
+const c=card('Event countdown',name,date,act('Save event',()=>{const v=parseDate(date.value);if(!v)return alert(BAD);L.event={name:name.value.trim()||'My event',date:v};keep();today2()}));
+if(!E.date)return c;const n=Math.round((Date.parse(E.date)-Date.parse(today()))/864e5);
+c.prepend(c.firstChild,$$('div',{className:'big',textContent:n>0?n+' days':n==0?'Today':'Finished'}),line(E.name+' · '+fmt(E.date)));
+if(n<=0)return c;
+const monday=addDays(E.date,-((new Date(E.date).getUTCDay()+6)%7)),ideal=addDays(monday,-161),s=L.start?slot(E.date):null;
+let msg;if(ideal>=today()){msg=L.start==ideal?'Your plan fits: the event is in week 24, after the taper begins.':'To finish on your event, start Monday '+fmt(ideal)+'.'}
+else msg='Only about '+Math.floor(n/7)+' weeks to go, short of the full 24. Don’t cram the missed weeks: build gradually and ease off for the last 2 weeks.';
+c.append(line(msg));if(s)c.append($$('small',{textContent:'On your current dates the event falls in week '+s[0]+'.'}));
+if(ideal>=today()&&L.start!=ideal)c.append($$('div',{},act('Use that start date',()=>{setStart(ideal);today2()})));
+c.append($$('small',{textContent:ideal>=today()?'Taper: '+fmt(addDays(ideal,154))+' to '+fmt(addDays(ideal,167))+'.':'Taper from '+fmt(addDays(E.date,-14))+'.'}));return c}
+const TESTS=[['run','5k time','mm:ss'],['climb','Hill climb time','mm:ss'],['pulls','Max pull-ups','number'],['steps','Step-ups in 3 min','number']];
+function benchCard(){L.bench||=[];const date=dateInput();date.value=fmt(today());const hill=textIn('Hill used, e.g. Rapaki Track',L.bench.at(-1)?.hill),kg=textIn('Pack kg for hill and step-ups',L.bench.at(-1)?.kg);
+const f={};const rows=TESTS.map(([k,label,ph])=>{f[k]=textIn(ph);if(ph=='number')f[k].inputMode='numeric';return $$('div',{className:'fl'},label,f[k])});
+const save=act('Save test results',()=>{const d=parseDate(date.value);if(!d)return alert(BAD);const o={date:d,hill:hill.value.trim(),kg:+kg.value||0};
+for(const[k,label,ph]of TESTS){const v=f[k].value.trim();if(!v)continue;const x=ph=='mm:ss'?mmss(v):/^\d+$/.test(v)?+v:null;if(x==null)return alert(label+': enter '+(ph=='mm:ss'?'minutes:seconds':'a whole number'));o[k]=x}
+if(!TESTS.some(([k])=>k in o))return alert('Enter at least one result.');L.bench.push(o);L.bench.sort((a,b)=>a.date.localeCompare(b.date));keep();open2(sec)});
+const c=card('Benchmark tests',line('Test before week 1, then in weeks 8 and 16. Use the same route, box and pack each time. Warm up first and stop if anything hurts.'),
+$$('div',{className:'fl'},'Date',date),$$('div',{className:'fl'},'Hill',hill),$$('div',{className:'fl'},'Pack',kg),...rows,save);
+for(const[k,label,ph]of TESTS){let a=L.bench.filter(o=>o[k]!=null);const last=a.at(-1);if(!last)continue;
+if(k=='climb'||k=='steps')a=a.filter(o=>o.kg==last.kg&&(k=='steps'||o.hill==last.hill));
+const d=last[k]-a[0][k],show=x=>ph=='mm:ss'?asTime(x):x;
+c.append(line(label+': '+show(last[k])+(a.length>1&&d?' ('+((ph=='mm:ss'?d<0:d>0)?'better':'slower or lower')+' by '+show(Math.abs(d))+')':'')))}
+if(L.bench.length)c.append(act('Delete latest test',()=>{if(confirm('Delete the latest test?')){L.bench.pop();keep();open2(sec)}}));return c}
+const t0=today2;today2=()=>{t0();if(!L.start){home.append(eventCard());return}
+home.children[0].after(eventCard());const s=slot(today());
+if(s&&[8,16].includes(s[0]))home.children[1].before(card('Benchmark week',line('Retest this week, then save your results under Progress.')))};
+const x0=extra;extra=()=>{x0();sec.prepend(benchCard())};
+today2();
 </script></body></html>
