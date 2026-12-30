@@ -245,6 +245,13 @@ const save=act('Save test results',()=>{const d=parseDate(date.value);if(!d)retu
 for(const[k,label,ph]of TESTS){const v=f[k].value.trim();if(!v)continue;const x=ph=='mm:ss'?mmss(v):/^\d+$/.test(v)?+v:null;if(x==null)return alert(label+': enter '+(ph=='mm:ss'?'minutes:seconds':'a whole number'));o[k]=x}
 if(!TESTS.some(([k])=>k in o))return alert('Enter at least one result.');L.bench.push(o);L.bench.sort((a,b)=>a.date.localeCompare(b.date));keep();open2(sec)});
 const c=card('Benchmark tests',line('Test before week 1, then in weeks 8 and 16. Use the same route, box and pack each time. Warm up first and stop if anything hurts.'),
+...[['Before you test','Do it in a rested week, with no hard session the day before. Use a similar time of day and conditions. Skip it if you’re ill or in pain. Stop for chest pain, dizziness or unusual breathlessness.'],
+['Suggested days','Tue: 5k instead of intervals. Fri: pull-ups and step-ups instead of Gym B. Sun: hill climb instead of the loaded hike.'],
+['5k time','Flat route or track. Jog 10–15 min, then 3 short fast strides. Run 5 km at an even, hard effort. Record the time as mm:ss.'],
+['Hill climb','Pick a hill with about 300–400 m of ascent and fixed start and finish points. Carry 10 kg, using water you can tip out before descending. Warm up 10 min, then climb as hard as you can sustain. Time the ascent only.'],
+['Max pull-ups','Warm up with 2 easy sets and rest 3 min. Overhand grip just outside shoulders. Start each rep with straight arms and finish with chin over the bar. No kicking. One set; stop when form breaks. Zero is a valid result.'],
+['Step-ups in 3 min','Use a 30 cm box and a 10 kg pack. One rep is both feet up, stand tall, both feet down. Alternate the leading leg. Count reps in 3 minutes; you can pause but the clock keeps running. Rest 10 min after pull-ups first.']
+].map(([t,x])=>$$('details',{},$$('summary',{textContent:t}),line(x))),
 $$('div',{className:'fl'},'Date',date),$$('div',{className:'fl'},'Hill',hill),$$('div',{className:'fl'},'Pack',kg),...rows,save);
 for(const[k,label,ph]of TESTS){let a=L.bench.filter(o=>o[k]!=null);const last=a.at(-1);if(!last)continue;
 if(k=='climb'||k=='steps')a=a.filter(o=>o.kg==last.kg&&(k=='steps'||o.hill==last.hill));
