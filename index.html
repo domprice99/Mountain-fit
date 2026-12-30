@@ -286,6 +286,7 @@ function ics(time){const esc=s=>s.replace(/\\/g,'\\\\').replace(/;/g,'\\;').repl
 const t=time.replace(':','')+'00',stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');let n=0;
 for(let w=1;w<=24;w++)for(let i=0;i<7;i++){const types=SES(w,i),d=dateOf(w,i);if(!types.length||d<today())continue;n++;const title='Log your '+types.join(' + ').toLowerCase()+' (week '+w+')';
 out.push('BEGIN:VEVENT','UID:mf-'+w+'-'+i+'@mountainfit','DTSTAMP:'+stamp,'DTSTART:'+d.replace(/-/g,'')+'T'+t,'DURATION:PT15M','SUMMARY:'+esc(title),'DESCRIPTION:'+esc(days(w)[i][1]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(title),'TRIGGER:PT0M','END:VALARM','END:VEVENT')}
+for(const[o,,x]of BASE){const d=addDays(L.start,o);if(d<today())continue;n++;out.push('BEGIN:VEVENT','UID:mf-base'+(-o)+'@mountainfit','DTSTAMP:'+stamp,'DTSTART:'+d.replace(/-/g,'')+'T'+t,'DURATION:PT15M','SUMMARY:Baseline test','DESCRIPTION:'+esc(x),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Baseline test','TRIGGER:PT0M','END:VALARM','END:VEVENT')}
 out.push('END:VCALENDAR');
 const text=out.map(l=>l.match(/.{1,60}/gu).join('\r\n ')).join('\r\n');return{n,text}}
 function remindCard(){const time=$$('input',{type:'time',className:'f',value:L.remindAt||'19:00'});
@@ -294,5 +295,18 @@ $$('a',{href:URL.createObjectURL(new Blob([text],{type:'text/calendar'})),downlo
 const t1=today2;today2=()=>{t1();if(!L.start)return;
 if(Object.keys(L.logs).length&&(!L.backupAt||(Date.parse(today())-Date.parse(L.backupAt))/864e5>=30))home.children[0].after(card('Backup due',line('Your history is only on this phone.'),act('Save backup',()=>{backup();L.backupAt=today();keep();today2()})));
 home.append(remindCard())};
+draw();today2();
+</script><script>
+const T5='5k TEST: jog 10–15 min and 3 short strides, then run 5 km at an even, hard effort. Record mm:ss.';
+const TS='BENCHMARK TEST: max pull-ups (2 easy sets, rest 3 min, then one set from straight arms to chin over the bar). Rest 10 min. Then step-ups for 3 min on a 30 cm box with 10 kg.';
+const TH='BENCHMARK TEST: hill climb with 10 kg, on the same 300–400 m climb each time. Warm up 10 min and time the ascent only. Tip out water before descending.';
+const days1=days;days=w=>{const d=days1(w);if(w!=8&&w!=16)return d;const gym=d[1][1].slice(d[1][1].indexOf('Gym A'));
+const swap={1:T5+' '+gym,3:'Easy run 30 min. Gym C optional: trunk only, no pulling or grip work, so you’re fresh to test tomorrow.',4:TS+' This replaces Gym B.',5:'Easy trail run 30 min. Stay fresh for tomorrow’s hill test.',6:TH+' This replaces the loaded hike.'};
+return d.map(([n,x],i)=>[n,swap[i]||x])};
+const BASE=[[-6,'Tue',T5],[-3,'Fri',TS],[-1,'Sun',TH]];
+const baseCard=()=>card('Baseline test week',...BASE.map(([n,day,x])=>$$('p',{textContent:day+' '+fmt(addDays(L.start,n))+': '+x})),line('Rest or keep it very easy the day before each test. Save results under Progress → Benchmark tests.'));
+const tag=c=>(c.classList.add('testcard'),c);
+const d2=draw;draw=()=>{document.querySelectorAll('.testcard').forEach(e=>e.remove());d2();if(week==1&&L.start)$('days').before(tag(baseCard()));if(week==8||week==16)$('days').before(tag(card('★ Test week',line('Tue 5k, Fri pull-ups and step-ups, Sun hill climb. Save results under Progress → Benchmark tests.'))))};
+const t2=today2;today2=()=>{t2();if(!L.start)return;const n=Math.round((Date.parse(L.start)-Date.parse(today()))/864e5);if(n>0&&n<=7)home.children[0].after(baseCard())};
 draw();today2();
 </script></body></html>
