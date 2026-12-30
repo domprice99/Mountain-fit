@@ -263,4 +263,36 @@ home.children[0].after(eventCard());const s=slot(today());
 if(s&&[8,16].includes(s[0]))home.children[1].before(card('Benchmark week',line('Retest this week, then save your results under Progress.')))};
 const x0=extra;extra=()=>{x0();sec.prepend(benchCard())};
 today2();
+</script><script>
+// automatic paces from the latest 5k test
+const days0=days;days=w=>{const last=(L.bench||[]).filter(o=>o.run>=840&&o.run<=2700).at(-1),d=days0(w);if(!last)return d;
+return d.map(([n,x])=>[n,x.replace(/(\d):(\d\d)–(\d):(\d\d)/g,(m,a,b,c,e)=>{const f=s=>asTime(Math.round(s*last.run/1375/5)*5);return f(+a*60+ +b)+'–'+f(+c*60+ +e)})])};
+const guide0=$('guide').innerHTML;
+function paces(){const[,...p]=days0(1);const last=(L.bench||[]).filter(o=>o.run>=840&&o.run<=2700).at(-1),k=last?last.run/1375:1,f=s=>asTime(Math.round(s*k/5)*5);
+$('guide').innerHTML=guide0.replace('Easy 5:45–6:30/km. Threshold 4:55–5:05. VO2 max 4:25–4:35.',`Easy ${f(345)}–${f(390)}/km. Threshold ${f(295)}–${f(305)}. VO2 max ${f(265)}–${f(275)}.`)}
+// winter swaps and hill-day checklist
+const winter=d=>{if(!d)return false;const m=+d.slice(5,7);return(m>=6&&m<=8)||(m==5&&+d.slice(8)>=15)};
+const SWAP={5:'Stay on lower tracks below snow and ice, such as Port Hills loops, for the same time on feet.',6:'Swap high routes for Port Hills repeats, such as Rapaki Track, with the same pack, time and total ascent. Check they’re open and ice-free.'};
+const CHECK=['MetService mountain forecast','DOC alerts and track closures','Avalanche advisory in snow season','Someone knows your route and return time','Locator beacon','Waterproof and warm layers','Hat, gloves and headtorch','Food and water','Plan to turn back at any flooded river'];
+const d1=draw;draw=()=>{d1();paces();[5,6].forEach(i=>{const c=$('days').children[i];if(!c||!SES(week,i).length)return;
+if(winter(dateOf(week,i))){const p=line('❄ Winter option: '+SWAP[i]);p.style.color='#9fe8ff';c.append(p)}
+c.append($$('details',{},$$('summary',{textContent:'Hill day checklist'}),...CHECK.map(t=>$$('label',{},$$('input',{type:'checkbox'}),t))))})};
+const o0=open2;open2=s=>{o0(s);if(s==$('plan')||s==$('guide'))draw()};
+// backup reminder
+function backup(){const u=URL.createObjectURL(new Blob([JSON.stringify({L,ticks})],{type:'application/json'}));$$('a',{href:u,download:'mountain-fit-backup.json'}).click()}
+document.addEventListener('click',e=>{if(e.target.textContent=='Save backup'){L.backupAt=today();keep()}},true);
+// calendar reminders
+function ics(time){const esc=s=>s.replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'),out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Mountain Fit//EN'];
+const t=time.replace(':','')+'00',stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,'');let n=0;
+for(let w=1;w<=24;w++)for(let i=0;i<7;i++){const types=SES(w,i),d=dateOf(w,i);if(!types.length||d<today())continue;n++;const title='Log your '+types.join(' + ').toLowerCase()+' (week '+w+')';
+out.push('BEGIN:VEVENT','UID:mf-'+w+'-'+i+'@mountainfit','DTSTAMP:'+stamp,'DTSTART:'+d.replace(/-/g,'')+'T'+t,'DURATION:PT15M','SUMMARY:'+esc(title),'DESCRIPTION:'+esc(days(w)[i][1]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc(title),'TRIGGER:PT0M','END:VALARM','END:VEVENT')}
+out.push('END:VCALENDAR');
+const text=out.map(l=>l.match(/.{1,60}/gu).join('\r\n ')).join('\r\n');return{n,text}}
+function remindCard(){const time=$$('input',{type:'time',className:'f',value:L.remindAt||'19:00'});
+return card('Training reminders',line('Adds a calendar alert on each training day, at the time you choose.'),time,act('Add reminders to Calendar',()=>{const v=time.value||'19:00';L.remindAt=v;keep();const{n,text}=ics(v);if(!n)return alert('No upcoming training days. Check your start date.');
+$$('a',{href:URL.createObjectURL(new Blob([text],{type:'text/calendar'})),download:'mountain-fit-reminders.ics'}).click()}),$$('small',{textContent:'If you change your start date, delete the old reminders first.'}))}
+const t1=today2;today2=()=>{t1();if(!L.start)return;
+if(Object.keys(L.logs).length&&(!L.backupAt||(Date.parse(today())-Date.parse(L.backupAt))/864e5>=30))home.children[0].after(card('Backup due',line('Your history is only on this phone.'),act('Save backup',()=>{backup();L.backupAt=today();keep();today2()})));
+home.append(remindCard())};
+draw();today2();
 </script></body></html>
